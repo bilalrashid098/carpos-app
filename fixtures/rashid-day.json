@@ -1,0 +1,76 @@
+{
+  "mechanicName": "Rashid",
+  "shopShareBps": 3000,
+  "openingFloat": 0,
+  "outsideShopPaid": 8000,
+  "outsideHePaid": 0,
+  "laterReturnRefunds": 0,
+  "lockedVoidRefunds": 0,
+  "pocket": 3300,
+  "cars": [
+    {
+      "plate": "LEA-1234",
+      "labour": 3000,
+      "parts": 13500,
+      "bill": 16500,
+      "cashShop": 16500,
+      "cashMechanic": 0,
+      "lines": [
+        {
+          "kind": "stock",
+          "name": "floor mats",
+          "qty": 1,
+          "unitPrice": 4000,
+          "catalogPrice": 4500,
+          "cost": 2800,
+          "profit": 1200
+        },
+        {
+          "kind": "outside",
+          "name": "Android player",
+          "from": "Hanif",
+          "paid": 8000,
+          "charge": 9500,
+          "paidBy": "shop",
+          "profit": 1500
+        }
+      ]
+    },
+    {
+      "plate": "KHI-8821",
+      "labour": 1500,
+      "parts": 1800,
+      "bill": 3300,
+      "cashShop": 0,
+      "cashMechanic": 3300,
+      "lines": [
+        {
+          "kind": "stock",
+          "name": "LED strip",
+          "qty": 1,
+          "unitPrice": 1800,
+          "cost": 1100,
+          "profit": 700
+        }
+      ]
+    }
+  ],
+  "stillOpen": {
+    "plate": "LES-100"
+  },
+  "figures": {
+    "bills": 19800,
+    "labour": 4500,
+    "keep": 3150,
+    "shopShare": 1350,
+    "partsSales": 15300,
+    "partsProfit": 3400,
+    "partsProfitLines": [1200, 1500, 700],
+    "shopEarnings": 4750,
+    "pocket": 3300,
+    "sentence": "Rashid gives you Rs 150",
+    "hanif": 8000,
+    "drawer": 8650,
+    "balancesAdded": 0
+  }
+}
