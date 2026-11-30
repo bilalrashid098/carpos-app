@@ -1,0 +1,15 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "..",
+  "testRegex": "src/.*\\.spec\\.ts$",
+  "testPathIgnorePatterns": [
+    "/node_modules/",
+    "/dist/",
+    "/src/money/",
+    "/src/canonical/"
+  ],
+  "transform": {
+    "^.+\\.ts$": ["ts-jest", { "tsconfig": "tsconfig.json" }]
+  },
+  "testEnvironment": "node"
+}

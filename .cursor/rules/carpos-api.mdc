@@ -1,0 +1,16 @@
+---
+description: API repo rules for the CarPOS NestJS service
+alwaysApply: true
+---
+
+# App repo
+
+This directory is the `app` git repo. The React counter is the sibling `web` repo. Do not import it and do not add it as a dependency.
+
+- NestJS, TypeScript, Mongoose. MongoDB runs as a replica set. Stock and payment writes use a transaction.
+- Money is integer rupees. Shop share is basis points. Handshake, drawer, and percent live in `app/src/money`. Do not reimplement them in a feature module.
+- Phone, plate, and the Karachi day live in `app/src/canonical`. "Today" is `Asia/Karachi`.
+- Shop id comes from the session. Ignore a shop id in the body.
+- Operator response objects do not include cost, profit, shop share, outside paid, or the other shop's name.
+- Write only the folders the task owns. Schemas stay in `app/src/database`.
+- Unit tests sit next to the source. End-to-end specs are the single file the task names.

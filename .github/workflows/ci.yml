@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:money
+      - run: pnpm test:canonical
+      - run: pnpm test:unit
+      - run: pnpm test:integration
+      - name: Start MongoDB replica set
+        run: docker compose up -d --wait
+      - run: pnpm test:e2e
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/carpos?replicaSet=rs0

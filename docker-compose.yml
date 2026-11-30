@@ -1,0 +1,18 @@
+services:
+  mongo:
+    image: mongo:8
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - carpos-mongo:/data/db
+      - ./docker/mongo-replica-health.js:/healthcheck.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--file", "/healthcheck.js"]
+      interval: 5s
+      timeout: 20s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  carpos-mongo:
