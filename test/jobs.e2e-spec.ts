@@ -464,6 +464,115 @@ describe('jobs e2e', () => {
       ids.indexOf(newer.body.jobId),
     );
   });
+
+  it('loads a job that contains an outside line', async () => {
+    const server = app!.getHttpServer();
+    const mats = await createProduct(server, adminCookie, 'Outside mats', 4500);
+    await receive(server, adminCookie, mats, 4, 2800);
+    const opened = await request(server)
+      .post('/api/jobs')
+      .set('Cookie', operatorCookie)
+      .send({ plate: 'OUT-3030' });
+    expect(opened.status).toBe(201);
+
+    const stock = await request(server)
+      .post(`/api/jobs/${opened.body.jobId}/lines`)
+      .set('Cookie', operatorCookie)
+      .send({ productId: mats, qty: 1, clientLineId: 'out-read-stock' });
+    expect(stock.status).toBe(201);
+    const added = await request(server)
+      .post(`/api/jobs/${opened.body.jobId}/outside-lines`)
+      .set('Cookie', operatorCookie)
+      .send({
+        name: 'Android player',
+        from: 'Hanif',
+        paid: 8000,
+        charge: 9500,
+        paidBy: 'shop',
+        clientLineId: 'out-read-1',
+      });
+    expect(added.status).toBe(201);
+
+    const operatorJob = await request(server)
+      .get(`/api/jobs/${opened.body.jobId}`)
+      .set('Cookie', operatorCookie);
+    expect(operatorJob.status).toBe(200);
+    expect(operatorJob.body.partsTotal).toBe(14000);
+    expect(operatorJob.body.bill).toBe(14000);
+    const operatorLines = operatorJob.body.lines as {
+      kind: string;
+      name: string;
+    }[];
+    const operatorOutside = operatorLines.find(
+      (line) => line.kind === 'outside',
+    );
+    const operatorStock = operatorLines.find((line) => line.kind === 'stock');
+    expect(operatorStock).toMatchObject({
+      kind: 'stock',
+      productId: mats,
+      name: 'Outside mats',
+      qty: 1,
+      unitPrice: 4500,
+    });
+    expect(operatorOutside).toEqual({
+      id: added.body.id,
+      kind: 'outside',
+      name: 'Android player',
+      qty: 1,
+      outsideCharge: 9500,
+      outsidePaidBy: 'shop',
+      clientLineId: 'out-read-1',
+      savedAt: added.body.savedAt,
+      dayKey: added.body.dayKey,
+    });
+    expectOperatorView(operatorJob.body);
+    expect(JSON.stringify(operatorJob.body)).not.toContain('Hanif');
+
+    const adminJob = await request(server)
+      .get(`/api/jobs/${opened.body.jobId}`)
+      .set('Cookie', adminCookie);
+    expect(adminJob.status).toBe(200);
+    const adminLines = adminJob.body.lines as { kind: string }[];
+    expect(adminLines.find((line) => line.kind === 'stock')).toMatchObject({
+      kind: 'stock',
+      cost: 2800,
+      profit: 1700,
+    });
+    expect(adminLines.find((line) => line.kind === 'outside')).toEqual({
+      id: added.body.id,
+      kind: 'outside',
+      name: 'Android player',
+      qty: 1,
+      outsideFrom: 'Hanif',
+      outsidePaid: 8000,
+      outsideCharge: 9500,
+      outsidePaidBy: 'shop',
+      profit: 1500,
+      clientLineId: 'out-read-1',
+      savedAt: added.body.savedAt,
+      dayKey: added.body.dayKey,
+    });
+
+    const mechanic = await app!
+      .get<Model<Mechanic>>(getModelToken(Mechanic.name))
+      .create({
+        shopId,
+        name: 'Karim',
+        shopShareBps: 3000,
+        active: true,
+        balance: 0,
+      });
+    const patched = await request(server)
+      .patch(`/api/jobs/${opened.body.jobId}`)
+      .set('Cookie', operatorCookie)
+      .send({ mechanicId: String(mechanic._id) });
+    expect(patched.status).toBe(200);
+    expect(patched.body.mechanicName).toBe('Karim');
+    const patchedLines = patched.body.lines as { kind: string }[];
+    expect(patchedLines.some((line) => line.kind === 'outside')).toBe(true);
+    expectOperatorView(patched.body);
+    expect(JSON.stringify(patched.body)).not.toContain('Hanif');
+  });
 });
 
 async function createProduct(
@@ -501,7 +610,9 @@ const operatorHidden = [
   'shopShare',
   'labourKeep',
   'shopShareBpsSnapshot',
+  'paid',
   'outsidePaid',
+  'outsideFrom',
 ];
 
 function expectOperatorView(value: unknown): void {

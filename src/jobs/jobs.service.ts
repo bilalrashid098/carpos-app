@@ -5,15 +5,21 @@ import { karachiDay, plateKey } from '../canonical';
 import {
   jobStatus,
   lineKind,
+  outsidePaidBy,
   role,
   type AddLineResult,
   type AdminJob,
   type AdminJobLine,
+  type AdminOutsideLine,
+  type AdminStockLine,
   type LineUpdateResult,
   type OpenJobResult,
   type OpenJobSummary,
   type OperatorJob,
   type OperatorJobLine,
+  type OperatorOutsideLine,
+  type OperatorStockLine,
+  type OutsidePaidBy,
   type Role,
 } from '../contract';
 import { lineProfit } from '../money';
@@ -612,6 +618,13 @@ function jobBase(
 }
 
 function toOperatorLine(line: JobLineDocument): OperatorJobLine {
+  if (line.kind === lineKind.outside) {
+    return toOperatorOutsideLine(line);
+  }
+  return toOperatorStockLine(line);
+}
+
+function toOperatorStockLine(line: JobLineDocument): OperatorStockLine {
   return {
     id: idOf(line),
     kind: 'stock',
@@ -625,7 +638,28 @@ function toOperatorLine(line: JobLineDocument): OperatorJobLine {
   };
 }
 
+function toOperatorOutsideLine(line: JobLineDocument): OperatorOutsideLine {
+  return {
+    id: idOf(line),
+    kind: 'outside',
+    name: line.name,
+    qty: line.qty,
+    outsideCharge: line.outsideCharge ?? 0,
+    outsidePaidBy: knownPaidBy(line.outsidePaidBy),
+    clientLineId: line.clientLineId,
+    savedAt: line.savedAt.toISOString(),
+    dayKey: line.dayKey,
+  };
+}
+
 function toAdminLine(line: JobLineDocument): AdminJobLine {
+  if (line.kind === lineKind.outside) {
+    return toAdminOutsideLine(line);
+  }
+  return toAdminStockLine(line);
+}
+
+function toAdminStockLine(line: JobLineDocument): AdminStockLine {
   const unitPrice = line.unitPrice ?? 0;
   const cost = line.cost ?? 0;
   return {
@@ -642,6 +676,32 @@ function toAdminLine(line: JobLineDocument): AdminJobLine {
     savedAt: line.savedAt.toISOString(),
     dayKey: line.dayKey,
   };
+}
+
+function toAdminOutsideLine(line: JobLineDocument): AdminOutsideLine {
+  const paid = line.outsidePaid ?? 0;
+  const charge = line.outsideCharge ?? 0;
+  return {
+    id: idOf(line),
+    kind: 'outside',
+    name: line.name,
+    qty: line.qty,
+    outsideFrom: line.outsideFrom ?? '',
+    outsidePaid: paid,
+    outsideCharge: charge,
+    outsidePaidBy: knownPaidBy(line.outsidePaidBy),
+    profit: lineProfit({ kind: 'outside', charge, paid }),
+    clientLineId: line.clientLineId,
+    savedAt: line.savedAt.toISOString(),
+    dayKey: line.dayKey,
+  };
+}
+
+function knownPaidBy(value: string | null): OutsidePaidBy {
+  if (value === outsidePaidBy.shop || value === outsidePaidBy.mechanic) {
+    return value;
+  }
+  throw new Error('Outside paid-by is not a known value');
 }
 
 function knownStatus(status: string): 'open' | 'paid' | 'void' {
