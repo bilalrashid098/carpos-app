@@ -1,4 +1,13 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
+import { DatabaseModule } from '../database';
+import { HistoryController } from './history.controller';
+import { HistoryService } from './history.service';
 
-@Module({})
+@Module({
+  imports: [DatabaseModule, AuthModule],
+  controllers: [HistoryController],
+  providers: [HistoryService],
+  exports: [HistoryService],
+})
 export class HistoryModule {}
