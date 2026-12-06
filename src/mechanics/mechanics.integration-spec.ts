@@ -172,21 +172,46 @@ describe('mechanics', () => {
     expect(asMechanic(loaded.body).active).toBe(false);
   });
 
-  it('rejects an operator with 403', async () => {
+  it('lets an operator list the session shop and still forbids create and update', async () => {
     const created = await request(server)
       .post('/api/mechanics')
       .set('Cookie', operatorCookie)
-      .send({ name: 'Sneak', shopShareBps: 3000 });
+      .send({ name: 'Sneak', shopShareBps: 3000, shopId: shopB });
     expect(created.status).toBe(403);
     const edited = await request(server)
       .patch(`/api/mechanics/${mechanicId}`)
       .set('Cookie', operatorCookie)
-      .send({ shopShareBps: 1000 });
+      .send({ shopShareBps: 1000, shopId: shopB });
     expect(edited.status).toBe(403);
+    const one = await request(server)
+      .get(`/api/mechanics/${mechanicId}`)
+      .set('Cookie', operatorCookie);
+    expect(one.status).toBe(403);
     const listed = await request(server)
       .get('/api/mechanics')
       .set('Cookie', operatorCookie);
-    expect(listed.status).toBe(403);
+    expect(listed.status).toBe(200);
+    expect(listed.body).toEqual([
+      {
+        id: mechanicId,
+        name: 'Rashid',
+        active: false,
+        balance: 0,
+      },
+    ]);
+    const adminListed = await request(server)
+      .get('/api/mechanics')
+      .set('Cookie', adminCookie);
+    expect(adminListed.status).toBe(200);
+    expect(adminListed.body).toEqual([
+      {
+        id: mechanicId,
+        name: 'Rashid',
+        shopShareBps: 2500,
+        active: false,
+        balance: 0,
+      },
+    ]);
   });
 
   it("returns 404 for another shop's mechanic", async () => {
