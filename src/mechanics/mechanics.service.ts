@@ -4,7 +4,11 @@ import { Model, Types, type ClientSession } from 'mongoose';
 import { karachiDay } from '../canonical';
 import { idOf } from '../common/doc-id';
 import { AppError, notFound } from '../common/app-error';
-import type { Mechanic as MechanicResponse } from '../contract';
+import {
+  role,
+  type Mechanic as MechanicResponse,
+  type Role,
+} from '../contract';
 import {
   BalanceLedger,
   Mechanic,
@@ -27,8 +31,19 @@ export class MechanicsService {
     private readonly ledger: Model<BalanceLedger>,
   ) {}
 
-  async list(shopId: string): Promise<MechanicResponse[]> {
+  list(shopId: string): Promise<MechanicResponse[]>;
+  list(
+    shopId: string,
+    actor: Role,
+  ): Promise<MechanicResponse[] | OperatorMechanicListItem[]>;
+  async list(
+    shopId: string,
+    actor?: Role,
+  ): Promise<MechanicResponse[] | OperatorMechanicListItem[]> {
     const rows = await this.mechanics.find({ shopId }).sort({ name: 1 }).exec();
+    if (actor === role.operator) {
+      return rows.map(toOperatorListItem);
+    }
     return rows.map(toMechanic);
   }
 
@@ -199,11 +214,22 @@ function assertUserId(value: string): void {
   }
 }
 
+type OperatorMechanicListItem = Omit<MechanicResponse, 'shopShareBps'>;
+
 function toMechanic(doc: MechanicDocument): MechanicResponse {
   return {
     id: idOf(doc),
     name: doc.name,
     shopShareBps: doc.shopShareBps,
+    active: doc.active,
+    balance: doc.balance,
+  };
+}
+
+function toOperatorListItem(doc: MechanicDocument): OperatorMechanicListItem {
+  return {
+    id: idOf(doc),
+    name: doc.name,
     active: doc.active,
     balance: doc.balance,
   };

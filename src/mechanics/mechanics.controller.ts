@@ -20,20 +20,24 @@ import { CreateMechanicDto, UpdateMechanicDto } from './dto';
 import { MechanicsService } from './mechanics.service';
 
 const setMechanicPercent: PermissionAction = "Set a mechanic's percent";
+const openCar: PermissionAction = 'Open a car and add parts';
 
 @Controller('mechanics')
 @UseGuards(AuthGuard)
 @Operational()
-@ShopPermission(setMechanicPercent)
 export class MechanicsController {
   constructor(private readonly mechanics: MechanicsService) {}
 
   @Get()
-  list(@CurrentSession() session: SessionState): Promise<Mechanic[]> {
-    return this.mechanics.list(requireShop(session));
+  @ShopPermission(openCar)
+  list(
+    @CurrentSession() session: SessionState,
+  ): Promise<Mechanic[] | Array<Omit<Mechanic, 'shopShareBps'>>> {
+    return this.mechanics.list(requireShop(session), session.role);
   }
 
   @Post()
+  @ShopPermission(setMechanicPercent)
   create(
     @CurrentSession() session: SessionState,
     @Body() body: CreateMechanicDto,
@@ -43,6 +47,7 @@ export class MechanicsController {
   }
 
   @Get(':id')
+  @ShopPermission(setMechanicPercent)
   find(
     @CurrentSession() session: SessionState,
     @Param('id') id: string,
@@ -51,6 +56,7 @@ export class MechanicsController {
   }
 
   @Patch(':id')
+  @ShopPermission(setMechanicPercent)
   update(
     @CurrentSession() session: SessionState,
     @Param('id') id: string,
